@@ -1,0 +1,52 @@
+{
+  "name": "convex-versioned-assets-sync",
+  "version": "0.1.0",
+  "description": "Real-time sync daemon for convex-versioned-assets - mirrors Convex assets to local filesystem",
+  "type": "module",
+  "bin": {
+    "convex-versioned-assets-sync": "./src/cli.ts"
+  },
+  "scripts": {
+    "dev": "bun run src/cli.ts",
+    "build": "bun build src/cli.ts --compile --outfile dist/convex-versioned-assets-sync",
+    "typecheck": "tsc --noEmit",
+    "install-daemon": "bun run src/install.ts"
+  },
+  "keywords": [
+    "convex",
+    "assets",
+    "sync",
+    "daemon",
+    "versioned-assets",
+    "file-sync"
+  ],
+  "author": "Lukasz Gandecki",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lgandecki/convex-versioned-assets.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lgandecki/convex-versioned-assets/issues"
+  },
+  "homepage": "https://github.com/lgandecki/convex-versioned-assets#readme",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "convex": "^1.21.0"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/node": "^22",
+    "typescript": "^5.8.2"
+  },
+  "peerDependencies": {
+    "bun": ">=1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "bun": {
+      "optional": false
+    }
+  }
+}
