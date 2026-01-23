@@ -57,7 +57,10 @@ loadEnvFiles();
 function findProjectRoot(): string | null {
   let dir = process.cwd();
   for (let i = 0; i < 10; i++) {
-    if (existsSync(join(dir, ".env")) || existsSync(join(dir, "package.json"))) {
+    if (
+      existsSync(join(dir, ".env")) ||
+      existsSync(join(dir, "package.json"))
+    ) {
       return dir;
     }
     const parent = resolve(dir, "..");
@@ -145,8 +148,11 @@ export function loadConfig(): Config {
   const file = loadConfigFile();
   const cli = parseArgs();
   const env = {
-    // Support both CONVEX_URL and NEXT_PUBLIC_CONVEX_URL
-    convexUrl: process.env.CONVEX_URL || process.env.NEXT_PUBLIC_CONVEX_URL,
+    // Support CONVEX_URL, NEXT_PUBLIC_CONVEX_URL (Next.js), and VITE_CONVEX_URL (Vite)
+    convexUrl:
+      process.env.CONVEX_URL ||
+      process.env.NEXT_PUBLIC_CONVEX_URL ||
+      process.env.VITE_CONVEX_URL,
     adminKey: process.env.CONVEX_ADMIN_KEY,
     syncDir: process.env.CONVEX_SYNC_DIR,
   };
@@ -154,7 +160,9 @@ export function loadConfig(): Config {
   // Priority: CLI > env > config file > defaults
   const convexUrl = cli.convexUrl || env.convexUrl || file.convex_url;
   if (!convexUrl) {
-    console.error("❌ Convex URL required. Set via --url, CONVEX_URL env, or config file.");
+    console.error(
+      "❌ Convex URL required. Set via --url, CONVEX_URL env, or config file.",
+    );
     process.exit(1);
   }
 
@@ -189,7 +197,10 @@ export function loadState(syncDir: string): SyncState {
       const state = JSON.parse(readFileSync(path, "utf-8")) as SyncState;
       // Migrate legacy numeric cursor to compound cursor
       if (typeof state.cursor === "number") {
-        return { ...state, cursor: { createdAt: state.cursor as unknown as number, id: "" } };
+        return {
+          ...state,
+          cursor: { createdAt: state.cursor as unknown as number, id: "" },
+        };
       }
       return state;
     } catch {
