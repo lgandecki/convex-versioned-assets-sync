@@ -133,43 +133,11 @@ function parseArgs(): Partial<Config> {
       result.reset = true;
     } else if (arg === "--verbose" || arg === "-v") {
       result.verbose = true;
-    } else if (arg === "--help" || arg === "-h") {
-      printHelp();
-      process.exit(0);
     }
+    // Note: --help is handled by cli.ts before loadConfig is called
   }
 
   return result;
-}
-
-function printHelp() {
-  console.log(`
-convex-versioned-assets-sync - Real-time sync for Convex versioned assets
-
-USAGE:
-  convex-versioned-assets-sync [OPTIONS]
-
-OPTIONS:
-  -u, --url <URL>        Convex deployment URL (or CONVEX_URL env)
-  -d, --sync-dir <PATH>  Directory to sync to (default: ./ConvexAssets)
-  -c, --concurrency <N>  Parallel downloads (default: 20)
-      --reset            Force full re-sync
-  -v, --verbose          Verbose logging
-  -h, --help             Show this help
-
-CONFIGURATION:
-  The daemon reads from .env file in the current directory:
-    CONVEX_URL=https://your-app.convex.cloud
-    CONVEX_ADMIN_KEY=your-admin-key
-
-  Optional: ~/.convex-sync.toml for global settings:
-    sync_dir = "/path/to/sync"
-    concurrency = 20
-
-DAEMON MODE:
-  convex-versioned-assets-sync install --name <project>  Install as background daemon
-  convex-versioned-assets-sync list                      List installed daemons
-`);
 }
 
 /** Load configuration from all sources */
@@ -193,10 +161,10 @@ export function loadConfig(): Config {
   // Admin key from env or config file only (NEVER from CLI - security risk)
   const adminKey = env.adminKey || file.admin_key;
 
-  // Default sync dir: project-local ConvexAssets/ if .env found, else ~/ConvexAssets
+  // Default sync dir: project-local versioned-assets/ if .env found, else ~/versioned-assets
   const defaultSyncDir = findProjectRoot()
-    ? join(findProjectRoot()!, "ConvexAssets")
-    : join(homedir(), "ConvexAssets");
+    ? join(findProjectRoot()!, "versioned-assets")
+    : join(homedir(), "versioned-assets");
 
   return {
     convexUrl,

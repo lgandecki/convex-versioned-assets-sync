@@ -13,6 +13,7 @@
 import { existsSync, mkdirSync, writeFileSync, unlinkSync, readFileSync, readdirSync } from "fs";
 import { homedir } from "os";
 import { join, resolve } from "path";
+import { loadConfig } from "./config";
 
 const LABEL_PREFIX = "com.convex-versioned-assets.sync";
 const PLIST_DIR = join(homedir(), "Library/LaunchAgents");
@@ -71,6 +72,18 @@ function findProjectRoot(): string {
   return process.cwd();
 }
 
+/** Get default project name from folder name */
+function getDefaultName(): string {
+  const projectRoot = findProjectRoot();
+  const folderName = projectRoot.split("/").pop() || "project";
+  // Sanitize: lowercase, replace spaces/underscores with hyphens, remove invalid chars
+  return folderName
+    .toLowerCase()
+    .replace(/[_\s]+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/^-+|-+$/g, "") || "project";
+}
+
 function parseArgs(): { command: string; name?: string } {
   const args = process.argv.slice(2);
 
@@ -90,6 +103,11 @@ function parseArgs(): { command: string; name?: string } {
   }
   if (args.includes("list") || args.includes("--list")) {
     return { command: "list", name };
+  }
+
+  // For install, default name to folder name
+  if (!name) {
+    name = getDefaultName();
   }
 
   return { command: "install", name };
@@ -117,33 +135,32 @@ function showHelp() {
 convex-versioned-assets-sync - Install as a background daemon
 
 USAGE:
-  convex-versioned-assets-sync install --name <project>    Install daemon for a project
+  convex-versioned-assets-sync install [--name <project>]  Install daemon (defaults to folder name)
   convex-versioned-assets-sync uninstall --name <project>  Uninstall daemon
   convex-versioned-assets-sync list                        List installed daemons
 
 OPTIONS:
-  --name, -n <project>   Project name (required for install/uninstall)
-                         Used to create unique daemon label and log directory
+  --name, -n <project>   Project name (optional for install, required for uninstall)
+                         Defaults to current folder name for install
 
 EXAMPLES:
-  # Install for a project called "odyssey" (run from project directory)
-  cd /path/to/odyssey
-  convex-versioned-assets-sync install --name odyssey
+  # Install using folder name as project name
+  cd /path/to/myproject
+  convex-versioned-assets-sync install
 
-  # Install for another project
-  cd /path/to/bookgenius
-  convex-versioned-assets-sync install --name bookgenius
+  # Install with explicit name
+  convex-versioned-assets-sync install --name custom-name
 
   # List all installed daemons
   convex-versioned-assets-sync list
 
   # Uninstall a specific daemon
-  convex-versioned-assets-sync uninstall --name odyssey
+  convex-versioned-assets-sync uninstall --name myproject
 
 REQUIREMENTS:
   - Bun runtime (https://bun.sh)
   - convex-versioned-assets component set up in your Convex project
-  - CONVEX_URL and CONVEX_ADMIN_KEY in your .env file
+  - CONVEX_URL and CONVEX_ADMIN_KEY in your .env or .env.local file
 `);
 }
 
@@ -189,13 +206,14 @@ function listDaemons() {
     console.log(`  ${name}`);
     console.log(`    Status: ${status}`);
     console.log(`    Project: ${workDir}`);
-    console.log(`    Logs: ${logPath}`);
+    console.log(`    Logs: tail -f ${logPath}stdout.log`);
+    if (name !== "(legacy)") {
+      console.log(`    Stop: launchctl unload ~/Library/LaunchAgents/${label}.plist`);
+      console.log(`    Start: launchctl load ~/Library/LaunchAgents/${label}.plist`);
+      console.log(`    Uninstall: convex-versioned-assets-sync uninstall --name ${name}`);
+    }
     console.log();
   }
-
-  console.log("Control commands:");
-  console.log(`  launchctl unload ~/Library/LaunchAgents/${LABEL_PREFIX}.<name>.plist  # Stop`);
-  console.log(`  launchctl load ~/Library/LaunchAgents/${LABEL_PREFIX}.<name>.plist    # Start`);
 }
 
 function install(name: string) {
@@ -207,21 +225,16 @@ function install(name: string) {
   // Check if already installed
   if (existsSync(plistPath)) {
     console.error(`❌ Daemon '${name}' is already installed`);
-    console.error(`   To reinstall, first run: bun run install-daemon --name ${name} uninstall`);
+    console.error(`   To reinstall, first run: convex-versioned-assets-sync uninstall --name ${name}`);
     process.exit(1);
   }
 
-  // Check that .env exists with required vars
-  const envPath = join(projectRoot, ".env");
-  if (!existsSync(envPath)) {
-    console.error("❌ No .env file found in project root");
-    console.error(`   Expected at: ${envPath}`);
-    process.exit(1);
-  }
+  // Validate config by loading it (will exit with error if invalid)
+  const config = loadConfig();
 
-  const envContent = readFileSync(envPath, "utf-8");
-  if (!envContent.includes("CONVEX_ADMIN_KEY")) {
-    console.error("❌ CONVEX_ADMIN_KEY not found in .env file");
+  if (!config.adminKey) {
+    console.error("❌ CONVEX_ADMIN_KEY not found in environment");
+    console.error("   Set it in .env or .env.local file");
     process.exit(1);
   }
 
@@ -277,7 +290,7 @@ function uninstall(name: string) {
 }
 
 // Main entry point
-function main() {
+export function main() {
   const { command, name } = parseArgs();
 
   if (command === "help") {
@@ -295,4 +308,7 @@ function main() {
   }
 }
 
-main();
+// Run if invoked directly (not imported)
+if (import.meta.main) {
+  main();
+}

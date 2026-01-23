@@ -54,10 +54,13 @@ CONVEX_ADMIN_KEY=your-admin-key
 
 ```bash
 # Navigate to your project directory
-cd /path/to/your/project
+cd /path/to/myproject
 
-# Install the daemon with a unique name
-convex-versioned-assets-sync install --name myproject
+# Install the daemon (uses folder name as project name)
+convex-versioned-assets-sync install
+
+# Or with explicit name
+convex-versioned-assets-sync install --name custom-name
 ```
 
 The daemon will:
@@ -68,8 +71,8 @@ The daemon will:
 ### Manual Run (for testing)
 
 ```bash
-# Run directly without daemon mode
-bun run convex-versioned-assets-sync
+# Run directly in foreground
+convex-versioned-assets-sync run
 ```
 
 ### Managing Daemons
@@ -104,13 +107,13 @@ The daemon reads configuration from multiple sources (in order of precedence):
 |----------|-------------|---------|
 | `CONVEX_URL` | Your Convex deployment URL | (required) |
 | `CONVEX_ADMIN_KEY` | Admin key for authentication | (required) |
-| `CONVEX_SYNC_DIR` | Directory to sync assets to | `./ConvexAssets` |
+| `CONVEX_SYNC_DIR` | Directory to sync assets to | `./versioned-assets` |
 | `CONVEX_SYNC_CONCURRENCY` | Parallel download limit | `10` |
 
 ### Config File (~/.convex-sync.toml)
 
 ```toml
-sync_dir = "./ConvexAssets"
+sync_dir = "./versioned-assets"
 concurrency = 10
 ```
 
@@ -119,13 +122,13 @@ concurrency = 10
 You can run separate sync daemons for different projects:
 
 ```bash
-# Project 1
+# Project 1 (uses folder name "project1")
 cd /path/to/project1
-convex-versioned-assets-sync install --name project1
+convex-versioned-assets-sync install
 
-# Project 2
+# Project 2 (uses folder name "project2")
 cd /path/to/project2
-convex-versioned-assets-sync install --name project2
+convex-versioned-assets-sync install
 
 # Each has independent logs and state
 tail -f ~/Library/Logs/ConvexSync/project1/stdout.log

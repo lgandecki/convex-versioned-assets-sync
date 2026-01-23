@@ -1,6 +1,6 @@
 {
   "name": "convex-versioned-assets-sync",
-  "version": "0.1.0",
+  "version": "0.1.4",
   "description": "Real-time sync daemon for convex-versioned-assets - mirrors Convex assets to local filesystem",
   "type": "module",
   "bin": {
